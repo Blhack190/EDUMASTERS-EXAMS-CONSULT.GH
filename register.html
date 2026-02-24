@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Register</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body>
+    <div class="glass-panel" style="max-width: 500px; margin-top: 5vh;">
+        <h2 style="text-align: center;">Create Student Account</h2>
+        <form id="regForm">
+            <select id="r_school" required></select>
+            <input type="text" id="r_name" placeholder="Full Name" required><input type="text" id="r_index" placeholder="Index Number" required>
+            <input type="number" id="r_level" placeholder="Academic Level (e.g. 100)" required><input type="email" id="r_email" placeholder="Email" required>
+            <input type="tel" id="r_phone" placeholder="Phone Number (e.g. 0541234567)" required>
+            <button type="submit" class="btn btn-blue">Register Now</button>
+        </form>
+        <p style="text-align: center; margin-top: 20px;"><a href="index.html" style="color: #1dd1a1;">Login Here</a></p>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        window.onload = async () => {
+            const { data } = await supabaseClient.from('schools').select('*');
+            data.forEach(s => document.getElementById('r_school').innerHTML += `<option value="${s.id}">${s.name}</option>`);
+        };
+        document.getElementById('regForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const { error } = await supabaseClient.from('students').insert([{ school_id: document.getElementById('r_school').value, name: document.getElementById('r_name').value, index_number: document.getElementById('r_index').value, academic_level: document.getElementById('r_level').value, email: document.getElementById('r_email').value, phone_number: document.getElementById('r_phone').value }]);
+            if (error) alert("Error: Email, Phone, or Index already exists!"); else { alert("Success! Log in now."); window.location.href = "index.html"; }
+        });
+    </script>
+
+    <!-- ========================================== -->
+    <!-- QUIST TECHNOLOGIES FOOTER & WHATSAPP BOT   -->
+    <!-- ========================================== -->
+    
+    <div class="site-footer no-print">
+        Powered by <strong>Quist Technologies</strong><br>
+        📞 055169056 | ✉️ <a href="mailto:info.quisttechnologies@gmail.com">info.quisttechnologies@gmail.com</a>
+    </div>
+
+    <div class="chatbot-btn no-print" onclick="toggleChat()">💬</div>
+    
+    <div class="chatbot-window no-print" id="chatbotWindow">
+        <div class="chat-header">
+            <span>🤖 Quist Support</span>
+            <span style="cursor:pointer; font-size:1.2rem;" onclick="toggleChat()">✖</span>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-msg msg-bot">
+                Hello! 👋 Welcome to EduMasters. Need help, or want to join a Premium Study Group? Type a message below!
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Type here..." onkeypress="handleChatEnter(event)">
+            <button onclick="processChat()">➤</button>
+        </div>
+    </div>
+    <!-- ========================================== -->
+</body>
+</html>

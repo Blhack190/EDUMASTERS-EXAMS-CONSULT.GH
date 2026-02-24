@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Tutor Portal</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body>
+    <div class="modal-overlay" id="passwordModal">
+        <div class="momo-box"><h2>🔒 Security Alert</h2><p>Please change your temporary password.</p><input type="password" id="new_tutor_pass" placeholder="New Password"><button class="momo-btn" onclick="updatePassword()">Update</button></div>
+    </div>
+    <div class="container">
+        <div class="glass-panel" style="display:flex; justify-content:space-between; align-items:center;"><h2 id="tutor-title" style="color: #ff9f43;">Tutor Dashboard</h2><button class="btn btn-danger" style="width:auto;" onclick="sessionStorage.clear(); window.location.href='index.html'">Logout</button></div>
+        <div class="grid">
+            <div class="glass-panel"><h3>📤 Upload Materials</h3><select id="tutor-courses"></select><input type="text" id="mat_title" placeholder="Material Title"><input type="url" id="mat_link" placeholder="Download Link (Google Drive)"><button class="btn" style="background:#ff9f43;" onclick="uploadMaterial()">Upload</button></div>
+            <div class="glass-panel"><h3>📚 Uploaded Materials</h3><div id="my-materials"></div></div>
+        </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        let tutor = JSON.parse(sessionStorage.getItem('tutor')); if(!tutor) window.location.href = 'index.html';
+        window.onload = async () => {
+            if(tutor.is_first_login) document.getElementById('passwordModal').classList.add('active');
+            document.getElementById('tutor-title').innerText = `${tutor.name}`;
+            const { data: c } = await supabaseClient.from('courses').select('*').eq('school_id', tutor.school_id);
+            c.forEach(x => document.getElementById('tutor-courses').innerHTML += `<option value="${x.id}">${x.course_code}</option>`);
+            const { data: m } = await supabaseClient.from('materials').select('*, courses(course_code)').eq('tutor_id', tutor.id);
+            m.forEach(x => document.getElementById('my-materials').innerHTML += `<div class="card"><strong>${x.courses.course_code}</strong>: ${x.title}<br><a href="${x.file_link}" style="color:#1dd1a1;">View Link</a></div>`);
+        };
+        async function updatePassword() {
+            const p = document.getElementById('new_tutor_pass').value; if(p.length < 5) return;
+            await supabaseClient.from('tutors').update({ password: p, is_first_login: false }).eq('id', tutor.id);
+            tutor.is_first_login = false; sessionStorage.setItem('tutor', JSON.stringify(tutor)); document.getElementById('passwordModal').classList.remove('active');
+        }
+        async function uploadMaterial() { await supabaseClient.from('materials').insert([{ course_id: document.getElementById('tutor-courses').value, tutor_id: tutor.id, title: document.getElementById('mat_title').value, file_link: document.getElementById('mat_link').value }]); location.reload(); }
+    </script>
+
+    <!-- ========================================== -->
+    <!-- QUIST TECHNOLOGIES FOOTER & WHATSAPP BOT   -->
+    <!-- ========================================== -->
+    
+    <div class="site-footer no-print">
+        Powered by <strong>Quist Technologies</strong><br>
+        📞 055169056 | ✉️ <a href="mailto:info.quisttechnologies@gmail.com">info.quisttechnologies@gmail.com</a>
+    </div>
+
+    <div class="chatbot-btn no-print" onclick="toggleChat()">💬</div>
+    
+    <div class="chatbot-window no-print" id="chatbotWindow">
+        <div class="chat-header">
+            <span>🤖 Quist Support</span>
+            <span style="cursor:pointer; font-size:1.2rem;" onclick="toggleChat()">✖</span>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-msg msg-bot">
+                Hello! 👋 Welcome to EduMasters. Need help, or want to join a Premium Study Group? Type a message below!
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Type here..." onkeypress="handleChatEnter(event)">
+            <button onclick="processChat()">➤</button>
+        </div>
+    </div>
+    <!-- ========================================== -->
+</body>
+</html>

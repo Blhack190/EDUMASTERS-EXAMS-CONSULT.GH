@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Admin Dashboard</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body>
+    <div class="container">
+        <div class="glass-panel" style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap: 15px;">
+                <h2 id="admin-title">School Admin</h2>
+                <button class="btn" style="background: #ff9f43; width: auto; margin: 0; padding: 10px 15px;" onclick="adminTutorAccess()">👨‍🏫 Master Tutor Access</button>
+            </div>
+            <button class="btn btn-danger" style="width:auto; margin: 0;" onclick="sessionStorage.clear(); window.location.href='index.html'">Logout</button>
+        </div>
+
+        <div class="grid">
+            <div class="glass-panel">
+                <h3>📚 Course Management</h3>
+                <button class="btn btn-danger" style="margin-bottom: 15px; background: #ff9f43;" onclick="loadDefaultCourses()">⚡ Auto-Load All UGBS Courses</button>
+                <hr style="border-color: rgba(255,255,255,0.2);">
+                <input type="text" id="c_code" placeholder="Course Code"><input type="text" id="c_name" placeholder="Course Name"><input type="number" id="c_credits" placeholder="Credits">
+                <button class="btn btn-blue" onclick="createCourse()">Add Course</button>
+            </div>
+            <div class="glass-panel">
+                <h3>👨‍🏫 Create Tutor</h3>
+                <input type="text" id="t_name" placeholder="Name"><input type="email" id="t_email" placeholder="Email">
+                <div style="display:flex; gap:10px;"><input type="text" id="t_pass" placeholder="Password" readonly><button class="btn btn-danger" style="width:auto;" onclick="document.getElementById('t_pass').value = Math.random().toString(36).slice(-8)+'@';">Generate</button></div>
+                <button class="btn" style="background: #1dd1a1;" onclick="createTutor()">Create Tutor Account</button>
+            </div>
+        </div>
+
+        <div class="glass-panel" style="margin-top: 20px;">
+            <h3>⏱ Live Exam Controller</h3>
+            <div style="display: flex; gap: 15px;">
+                <select id="activeExamsList" style="flex: 2;"><option value="">Loading Exams...</option></select>
+                <input type="number" id="extra_time" placeholder="Extra Minutes (+15)" style="flex: 1;">
+                <button class="btn" style="flex: 1;" onclick="extendTime()">Extend Time</button>
+            </div>
+        </div>
+
+        <div class="glass-panel"><h3>Submissions</h3><button class="btn btn-blue" style="width:auto; margin-bottom:15px;" onclick="exportResults()">📊 Download CSV Results</button><table><thead><tr><th>Index</th><th>Course</th><th>Score</th><th>Grade</th><th>Date</th></tr></thead><tbody id="admin-subs"></tbody></table></div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        const school = JSON.parse(sessionStorage.getItem('admin_school'));
+        if(!school) window.location.href = 'index.html';
+        let allSubs = [];
+        window.onload = async () => {
+            document.getElementById('admin-title').innerText = `${school.name} Admin`;
+            const { data: exams } = await supabaseClient.from('exams').select('*, courses(*)').eq('is_active', true);
+            const select = document.getElementById('activeExamsList');
+            if(exams) exams.filter(e => e.courses && e.courses.school_id == school.id).forEach(ex => select.innerHTML += `<option value="${ex.id}">${ex.courses.course_code} - ${ex.title} (${ex.duration_minutes}m)</option>`);
+            
+            const { data: subs } = await supabaseClient.from('submissions').select('*, students(index_number), exams(title, courses(course_code, school_id))');
+            const tbody = document.getElementById('admin-subs');
+            if(subs) subs.filter(s => s.exams.courses.school_id == school.id).forEach(s => { allSubs.push(s); tbody.innerHTML += `<tr><td>${s.students.index_number}</td><td>${s.exams.courses.course_code}</td><td>${s.score}/${s.max_score}</td><td>${s.grade}</td><td>${new Date(s.submitted_at).toLocaleDateString()}</td></tr>`; });
+        };
+        async function adminTutorAccess() {
+            let { data: master } = await supabaseClient.from('tutors').select('*').eq('email', `admin@${school.id}.com`).single();
+            if(!master) { const { data: n } = await supabaseClient.from('tutors').insert([{ school_id: school.id, name: 'Admin Master', email: `admin@${school.id}.com`, password: 'bypass', is_first_login: false }]).select().single(); master = n; }
+            sessionStorage.setItem('tutor', JSON.stringify(master)); window.location.href = 'tutor.html';
+        }
+        async function createTutor() {
+            const n = document.getElementById('t_name').value, e = document.getElementById('t_email').value, p = document.getElementById('t_pass').value;
+            if(!n || !e || !p) return;
+            const { error } = await supabaseClient.from('tutors').insert([{ school_id: school.id, name: n, email: e, password: p, is_first_login: true }]);
+            if(error) alert("Email exists."); else { alert(`Success! Give tutor Email: ${e} Password: ${p}`); }
+        }
+        async function loadDefaultCourses() {
+            const c = [{ school_id: school.id, course_code: 'UGBS203', course_name: 'Commercial Law', credit_hours: 3 }, { school_id: school.id, course_code: 'UGBS205', course_name: 'Fundamentals of Accounting', credit_hours: 3 }, { school_id: school.id, course_code: 'UGBS201', course_name: 'Micro Economics', credit_hours: 3 }, { school_id: school.id, course_code: 'UGRC110', course_name: 'Academic Writing', credit_hours: 3 }, { school_id: school.id, course_code: 'UGRC150', course_name: 'Critical Thinking', credit_hours: 3 }, { school_id: school.id, course_code: 'UGBS207', course_name: 'Corporate Social Responsibilities', credit_hours: 3 }];
+            await supabaseClient.from('courses').insert(c); alert("UGBS loaded!");
+        }
+        async function createCourse() { await supabaseClient.from('courses').insert([{ school_id: school.id, course_code: document.getElementById('c_code').value.toUpperCase(), course_name: document.getElementById('c_name').value, credit_hours: parseInt(document.getElementById('c_credits').value) }]); location.reload(); }
+        async function extendTime() { const e = document.getElementById('activeExamsList').value, t = parseInt(document.getElementById('extra_time').value); const { data: c } = await supabaseClient.from('exams').select('duration_minutes').eq('id', e).single(); await supabaseClient.from('exams').update({ duration_minutes: c.duration_minutes + t }).eq('id', e); location.reload(); }
+        function exportResults() { let c = "Index,Course,Score,Grade\n"; allSubs.forEach(s => c += `${s.students.index_number},${s.exams.courses.course_code},${s.score},${s.grade}\n`); const a = document.createElement('a'); a.href = window.URL.createObjectURL(new Blob([c], { type: 'text/csv' })); a.download = `Results.csv`; a.click(); }
+    </script>
+    
+    <!-- ========================================== -->
+    <!-- QUIST TECHNOLOGIES FOOTER & WHATSAPP BOT   -->
+    <!-- ========================================== -->
+    
+    <div class="site-footer no-print">
+        Powered by <strong>Quist Technologies</strong><br>
+        📞 055169056 | ✉️ <a href="mailto:info.quisttechnologies@gmail.com">info.quisttechnologies@gmail.com</a>
+    </div>
+
+    <div class="chatbot-btn no-print" onclick="toggleChat()">💬</div>
+    
+    <div class="chatbot-window no-print" id="chatbotWindow">
+        <div class="chat-header">
+            <span>🤖 Quist Support</span>
+            <span style="cursor:pointer; font-size:1.2rem;" onclick="toggleChat()">✖</span>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-msg msg-bot">
+                Hello! 👋 Welcome to EduMasters. Need help, or want to join a Premium Study Group? Type a message below!
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Type here..." onkeypress="handleChatEnter(event)">
+            <button onclick="processChat()">➤</button>
+        </div>
+    </div>
+    <!-- ========================================== -->
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>EduMasters - Login</title><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body>
+    <div class="brand-header"><img src="logo1.png" class="ug-logo"><h1>EduMasters Exams Consult</h1></div>
+    <div class="glass-panel" style="max-width: 450px; text-align: center;">
+        <select id="schoolSelect" style="margin-bottom: 25px;"><option value="">--UG--</option></select>
+        <div id="loginArea" class="hidden">
+            <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                <h3 style="color: #1dd1a1; margin-bottom: 15px;">Student Portal</h3>
+                <input type="email" id="email" placeholder="Registered Email"><input type="tel" id="phone" placeholder="Registered Phone Number">
+                <button class="btn btn-blue" onclick="studentLogin()">Login as Student</button>
+                <p style="margin-top: 15px; font-size: 0.9rem;">New student? <a href="register.html" style="color: #1dd1a1;">Register Here</a></p>
+            </div>
+            <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                <h3 style="color: #ff9f43; margin-bottom: 15px;">Tutor Portal</h3>
+                <input type="email" id="t_email" placeholder="Tutor Email"><input type="password" id="t_pass" placeholder="Tutor Password">
+                <button class="btn" style="background:#ff9f43;" onclick="tutorLogin()">Login as Tutor</button>
+            </div>
+            <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px;">
+                <h3 style="color: #ff6b6b; margin-bottom: 15px;">Main Admin</h3>
+                <input type="password" id="admin_pass" placeholder="Admin Password">
+                <button class="btn btn-danger" onclick="adminLogin()">Login as Admin</button>
+            </div>
+        </div>
+    </div>
+    <script src="config.js"></script>
+    <script>
+        window.onload = async () => {
+            const { data } = await supabaseClient.from('schools').select('*');
+            const select = document.getElementById('schoolSelect'); select.innerHTML = '<option value="">-- Select Your Institution --</option>';
+            data.forEach(s => select.innerHTML += `<option value="${s.id}">${s.name}</option>`);
+            select.addEventListener('change', () => document.getElementById('loginArea').classList.toggle('hidden', select.value === ""));
+        };
+        async function studentLogin() {
+            const { data } = await supabaseClient.from('students').select('*').eq('school_id', document.getElementById('schoolSelect').value).eq('email', document.getElementById('email').value.trim()).eq('phone_number', document.getElementById('phone').value.trim()).single();
+            if(data) { sessionStorage.setItem('student', JSON.stringify(data)); window.location.href = 'student.html'; } else alert("Invalid Student Credentials");
+        }
+        async function tutorLogin() {
+            const { data } = await supabaseClient.from('tutors').select('*').eq('school_id', document.getElementById('schoolSelect').value).eq('email', document.getElementById('t_email').value.trim()).eq('password', document.getElementById('t_pass').value.trim()).single();
+            if(data) { sessionStorage.setItem('tutor', JSON.stringify(data)); window.location.href = 'tutor.html'; } else alert("Invalid Tutor Credentials");
+        }
+        async function adminLogin() {
+            const { data } = await supabaseClient.from('schools').select('*').eq('id', document.getElementById('schoolSelect').value).eq('admin_password', document.getElementById('admin_pass').value).single();
+            if(data) { sessionStorage.setItem('admin_school', JSON.stringify(data)); window.location.href = 'admin.html'; } else alert("Invalid Admin Password");
+        }
+    </script>
+    
+    <!-- ========================================== -->
+    <!-- QUIST TECHNOLOGIES FOOTER & WHATSAPP BOT   -->
+    <!-- ========================================== -->
+    
+    <div class="site-footer no-print">
+        Powered by <strong>Quist Technologies</strong><br>
+        📞 055169056 | ✉️ <a href="mailto:info.quisttechnologies@gmail.com">info.quisttechnologies@gmail.com</a>
+    </div>
+
+    <div class="chatbot-btn no-print" onclick="toggleChat()">💬</div>
+    
+    <div class="chatbot-window no-print" id="chatbotWindow">
+        <div class="chat-header">
+            <span>🤖 Quist Support</span>
+            <span style="cursor:pointer; font-size:1.2rem;" onclick="toggleChat()">✖</span>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-msg msg-bot">
+                Hello! 👋 Welcome to EduMasters. Need help, or want to join a Premium Study Group? Type a message below!
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Type here..." onkeypress="handleChatEnter(event)">
+            <button onclick="processChat()">➤</button>
+        </div>
+    </div>
+    <!-- ========================================== -->
+</body>
+</html>
